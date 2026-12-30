@@ -43,8 +43,6 @@ Save the shortcut to your inventory, open it and go to **Dexys Mods&Resources â†
 
 **Use a preset** to apply a matching set of templates in one go. Open **Presets**, choose a look and press **Set ProtoFlux Template Preset**.
 
-**For the look in the previews**, [download the flat Overhaul preset](ProtoFluxOverhaul/Resources/Overhaul-Preset.resonitepackage?raw=true). Drag the file into Resonite, save the imported preset to your inventory and set it as your favorite. It includes matching flat connectors and larger input text.
-
 **Mix and match** by choosing your own favorites in **Templates**. An active preset overrides them, so press the preset button again to clear it first.
 
 For example, open **Nodes**, select **Overhaul Template** and press **Set ProtoFlux Node Template**. Pick **Wire**, **Connectors**, **Sounds** and **Particles** the same way.
