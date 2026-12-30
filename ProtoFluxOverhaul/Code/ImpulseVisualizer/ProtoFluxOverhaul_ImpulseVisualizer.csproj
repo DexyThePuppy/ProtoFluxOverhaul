@@ -1,0 +1,5 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <ItemGroup>
+    <Reference Include="ProtoFluxBindings" HintPath="$(ResoniteRoot)ProtoFluxBindings.dll" Private="false" />
+  </ItemGroup>
+</Project>

@@ -1,133 +1,116 @@
-<img align="right" alt="logo" width="280" src="ProtoFluxOverhaul/Resources/Images/Logo.png">
+<h1 align="center">
+  <img alt="ProtoFluxOverhaul" width="720" src="ProtoFluxOverhaul/Resources/Images/protoflux_overhaul_logo.svg">
+</h1>
 
-# **ProtoFluxOverhaul**
+<p align="center"><em><strong>Wire</strong> your <strong>nodes</strong> in <strong>style</strong></em></p>
 
-*Woof woof!* A [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) mod for [Resonite](https://resonite.com/) that adds customizable animated textures to ProtoFlux wires! 🐾
+Customize your ProtoFlux nodes, wires and connectors in [Resonite](https://resonite.com/). Watch impulses travel along wires, highlight selected nodes in 3D and add your own sounds and particles. 🐾
 
-| Node Closeup | Wire Closeup | Wire Texture |
-|:-------------:|:-------------:|:-------------:|
-| <img src="ProtoFluxOverhaul/Resources/Images/Node.png" alt="Preview of animated ProtoFlux wires" width="400"/> | <img src="ProtoFluxOverhaul/Resources/Images/SmallPreview.png" alt="Preview of animated ProtoFlux wires" width="300"/> | <img src="ProtoFluxOverhaul/Resources/Images/Texture.png" alt="Preview of animated ProtoFlux wires" width="60"/> 
+| Vanilla | Overhaul Preset |
+|:---:|:---:|
+| [<img src="ProtoFluxOverhaul/Resources/Images/Example_Vanilla.png" alt="Vanilla ProtoFlux timer and addition graphs" width="420"/>](ProtoFluxOverhaul/Resources/Images/Example_Vanilla.png) | [<img src="ProtoFluxOverhaul/Resources/Images/Example_Template.png" alt="The same graphs with the Overhaul Preset and flat wires" width="420"/>](ProtoFluxOverhaul/Resources/Images/Example_Template.png) |
 
-| Example |
-|:-------------:|
-| <img src="ProtoFluxOverhaul/Resources/Images/Nodes.png" alt="Preview of animated ProtoFlux wires" width="800"/> | 
-
-## 🦴 Features
-
-- Overhauls the UI of ProtoFlux nodes
-- Customizable, Connector, Wire, and Node Textures
-- Comprehensive UI customization options
-- Optimizes wire rendering with shared materials
-- Configurable animation speed and direction
+| Overhaul Connector | Flat Wire |
+|:---:|:---:|
+| [<img src="ProtoFluxOverhaul/Resources/Images/Node_Template.png" alt="Write node with the Overhaul Template and flat Overhaul Connector" width="400"/>](ProtoFluxOverhaul/Resources/Images/Node_Template.png) | [<img src="ProtoFluxOverhaul/Resources/Images/SmallPreview.png" alt="Flat Wire template showing scalar, 2D, 3D, 4D and flow wires" width="320"/>](ProtoFluxOverhaul/Resources/Images/SmallPreview.png) |
 
 ## 🐕 Installation
 
-1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader) ([Wiki Installation Guide](https://github.com/resonite-modding-group/ResoniteModLoader/wiki/Installation))
-2. Place `ProtoFluxOverhaul.dll` into your `rml_mods` folder. This folder should be at `C:\Program Files (x86)\Steam\steamapps\common\Resonite\rml_mods` for a default install. You can create it if it's missing, or if you launch the game once with ResoniteModLoader installed it will create this folder for you.
-3. Start the game. If you want to verify that the mod is working you can check your Resonite logs.
+1. Install [ResoniteModLoader](https://github.com/resonite-modding-group/ResoniteModLoader/wiki/Installation) or [MonkeyLoader](https://github.com/ResoniteModdingGroup/MonkeyLoader.GamePacks.Resonite/releases/latest) with its RML compatibility bridge.
+2. Copy **`ProtoFluxOverhaul.dll`** into `rml_mods` for all five features. For a smaller selection, copy only the modules you want from the table below.
+3. Add [SpecialItemsLib](https://github.com/art0007i/SpecialItemsLib) to `rml_mods` for templates and presets.
+4. Start Resonite and [choose a preset or individual templates](#presets-and-templates).
+
+**Upgrading?** Replace your previous ProtoFluxOverhaul files. Use either the full DLL or individual modules from the same release. Keep your config.
+
+| Module | What it adds |
+|---|---|
+| `ProtoFluxOverhaul_Nodes.dll` | Node templates, title hover and 3D selection outlines |
+| `ProtoFluxOverhaul_Wires.dll` | Wire and connector templates, scrolling and connector sizing |
+| `ProtoFluxOverhaul_ImpulseVisualizer.dll` | Traveling impulse indicators and connector flashes |
+| `ProtoFluxOverhaul_Sounds.dll` | Sounds for wires, nodes and buttons |
+| `ProtoFluxOverhaul_Particles.dll` | Particle effects for wires, nodes and impulses |
+
+## Presets and templates
+
+Paste this link into a Resonite world to get **Dexy's Dog Bowl**.
+
+```text
+resrec:///U-1NWSXyNbyjY/R-958A1B0DC56EFC0C426EED2C167BA5F347860858032B8994BA5C0DC45D30732A
+```
+
+Save the shortcut to your inventory, open it and go to **Dexys Mods&Resources → ProtoFluxOverhaul**.
+
+**Use a preset** to apply a matching set of templates in one go. Open **Presets**, choose a look and press **Set ProtoFlux Template Preset**.
+
+**For the look in the previews**, [download the flat Overhaul preset](ProtoFluxOverhaul/Resources/Overhaul-Preset.resonitepackage?raw=true). Drag the file into Resonite, save the imported preset to your inventory and set it as your favorite. It includes matching flat connectors and larger input text.
+
+**Mix and match** by choosing your own favorites in **Templates**. An active preset overrides them, so press the preset button again to clear it first.
+
+For example, open **Nodes**, select **Overhaul Template** and press **Set ProtoFlux Node Template**. Pick **Wire**, **Connectors**, **Sounds** and **Particles** the same way.
+
+**Edit a node template** by spawning **Templates → Nodes → Overhaul Template** or another saved node template. Edit it with the Inspector, keep the node unpacked and save a copy to your inventory. Press **Set ProtoFlux Node Template** on your copy.
 
 ## 🎾 Configuration
 
-The mod comes with extensive configurable options organized into several categories:
+Open **ProtoFluxOverhaul** in your mod settings. You can change these options while Resonite is running. Only installed modules appear.
 
-### Avatar asset overrides
+### General
 
-Turn on **Create Avatar Overrides** in the mod configuration to add **Materials**, **Textures**, and **Sounds** under `User Root > Avatar > ProtoFluxOverhaul`. Existing overrides are preserved, and the toggle resets itself afterward.
+| Setting | Default | What it does |
+|---|---|---|
+| `Enabled` | `true` | Turns the mod on or off. Existing node visuals stay in place until rebuilt. |
+| `Auto Rebuild Selected Nodes` | `false` | Rebuilds selected nodes with your templates. Skips nodes another modded user has customized or someone is handling. |
+| `Verbose Permission Logging` | `false` | Logs ownership checks. |
 
-Edit material settings or texture/sound `URL` fields, then save your avatar to carry them between worlds. Edits to existing providers apply live; missing or removed overrides use the mod defaults.
+**Auto Rebuild Selected Nodes** and **Verbose Permission Logging** appear when you install Nodes or Wires.
 
-### Basic Settings
+### Impulse Visualizer
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Enabled` | `true` | Enable/disable the mod |
-| `Enable Debug Logging` | `false` | Enable debug logging for troubleshooting |
-| `Colored Node Background` | `false` | Use node type color as the node background tint |
-| `Use PlatformColorPalette` | `false` | Drive connector/node colors from `PlatformColorPalette` |
-| `Enable Connector Label Backgrounds` | `true` | Enable the background images on connector labels |
-| `Auto Rebuild Selected Nodes` | `false` | Rebuild selected nodes to apply styling (local-only visuals) |
-| `Enable Header Background` | `true` | Enable the header background image |
-| `Enable Footer Category Text` | `true` | Enable the category text at the bottom of nodes |
-| `Create Avatar Overrides` | `false` | Add missing material, texture, and sound overrides to the equipped avatar, then reset to off |
+| Setting | Default | What it does |
+|---|---|---|
+| `Wire Pulse Visuals` | `true` | Flashes connectors and shows traveling indicators when an image is available. |
+| `Show Vanilla-Triggered Pulses on New PFO Wires` | `false` | Shows when an unmodded client or host runs the logic. Adds three saved nodes per supported new connection. |
+| `Sequential Wire Pulses` | `true` | Plays connected pulses in order without delaying execution. |
+| `Wire Pulse Duration` | `2` | Sets the time to cross a wire, from 0.1 to 5 seconds. |
+| `Wire Pulses Per Wire` | `8` | Limits simultaneous indicators on each wire, from 1 to 32. |
+| `Wire Pulse Profile Picture` | `false` | Shows the picture of the user whose client ran the logic, when known. Automatic without a wire favorite. |
 
-### Animation Settings
+### Wires
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Scroll Speed` | `[-0.5; 0]` | Wire animation speed (X,Y) |
-| `Scroll Repeat Interval` | `[1; 1]` | Wire animation repeat interval (X,Y) |
+| Setting | Default | What it does |
+|---|---|---|
+| `Connector Height` | `1` | Scales connectors from 0.25 to 1. Wire thickness follows the smaller end. |
+| `Scroll Speed` | `[-0.5; 0]` | Sets texture speed along the X and Y axes. |
+| `Scroll Repeat Interval` | `[1; 1]` | Sets how far the texture moves before it repeats. |
 
-### Texture URLs
+### Nodes
 
-| Setting | Example | Description |
-|---------|---------|-------------|
-| `Wire Texture` | `resdb:///example.png` | Main wire texture |
-| `Default Connector \| Both \| Texture` | `resdb:///example.png` | Default connector texture |
-| `Call Connector \| Input \| Texture` | `resdb:///example.png` | Call/flow input connector texture |
-| `Call Connector \| Output \| Texture` | `resdb:///example.png` | Call/flow output connector texture |
-| `x1 Connector \| Texture` | `resdb:///example.png` | Vector x1 connector texture |
-| `x2 Connector \| Texture` | `resdb:///example.png` | Vector x2 connector texture |
-| `x3 Connector \| Texture` | `resdb:///example.png` | Vector x3 connector texture |
-| `Node Background \| Texture` | `resdb:///example.png` | Node background texture |
-| `Node Background Header \| Texture` | `resdb:///example.png` | Node header background texture |
-| `Shading \| Texture` | `resdb:///example.png` | Shading overlay texture |
-| `Shading Inverted \| Texture` | `resdb:///example.png` | Inverted shading overlay texture |
+| Setting | Default | What it does |
+|---|---|---|
+| `Node Type Colors` | `true` | Applies the node’s type color to the template’s color slots. |
+| `Type Name On Title Hover` | `true` | Shows the node’s type when you point at its title. Everyone in the session sees the change. |
+| `Selection Outline` | `true` | Shows the Dev Tool’s animated 3D outline around the nodes you select, whoever owns them. Only you see the outline. |
 
-### Audio Settings
+### Sounds
 
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Wire Sounds` | `true` | Enable wire interaction sounds |
-| `Node Sounds` | `true` | Enable node interaction sounds |
-| `Grab Sound` | `resdb:///example.wav` | Sound when grabbing a wire/node |
-| `Delete Sound` | `resdb:///example.wav` | Sound when deleting a wire |
-| `Connect Sound` | `resdb:///example.wav` | Sound when connecting a wire |
-| `Node Create Sound` | `resdb:///example.wav` | Sound when spawning a node |
-| `Node Grab Sound` | `resdb:///example.wav` | Sound when grabbing a node |
-| `Audio Volume` | `1.0` | Volume level for sounds |
-| `Audio Min Distance` | `0.1` | Minimum distance for 3D audio falloff |
-| `Audio Max Distance` | `25.0` | Maximum distance for 3D audio falloff |
+Choose a preset with sounds or favorite a pack in **Templates → Sounds**. Actions without a clip stay silent.
 
-> **Note**: If an older wire or node does not pick up the live override bindings, rebuild its visuals once. Later edits to its selected avatar providers apply through those bindings.
+| Setting | Default | What it does |
+|---|---|---|
+| `Wire Sounds` | `true` | Plays sounds when you grab, connect or cut a wire. |
+| `Wire Drag Sounds` | `true` | Loops a sound as a wire changes length. Requires Wire Sounds. |
+| `Node Sounds` | `true` | Plays sounds when you create, grab, release, delete or select nodes. |
+| `Interface Sounds` | `true` | Plays sounds for node buttons and checkboxes. |
+| `Others Hear Sounds` | `true` | Lets nearby users hear your sounds. |
+| `Audio Volume` | `1` | Sets playback volume. |
+| `Audio Min Distance` | `0.1` | Sets how far sound travels at full volume, in metres. |
+| `Audio Max Distance` | `25` | Sets the distance in metres where the volume falloff ends. |
 
-## ⚙️ Advanced Configuration
+### Particles
 
-For users who want to fine-tune texture rendering, these advanced settings control how textures are loaded and displayed:
+| Setting | Default | What it does |
+|---|---|---|
+| `Particles` | `true` | Plays effects from your favorite particle pack for wires, nodes and impulses. Everyone in the session can see them. |
 
-### Texture Quality & Filtering
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Texture Filter Mode` | `Anisotropic` | Texture filtering mode |
-| `Anisotropic Level` | `16` | Anisotropic filtering level (1-16) |
-| `Generate MipMaps` | `true` | Generate mipmaps |
-| `Keep Original MipMaps` | `false` | Keep original mipmaps |
-| `MipMap Filter` | `Lanczos3` | Mipmap filter method |
-
-### Texture Loading & Compression
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Uncompressed Texture` | `true` | Load textures without compression |
-| `Direct Load` | `true` | Skip processing pipeline (faster load) |
-| `Force Exact Variant` | `true` | Force exact texture variant matching |
-| `Crunch Compression` | `false` | Use crunch compression |
-| `Preferred Texture Format` | `BC3_Crunched` | Preferred texture compression format |
-| `Preferred Color Profile` | `sRGBAlpha` | Color profile for textures |
-
-### Texture Wrapping & Memory
-
-| Setting | Default | Description |
-|---------|---------|-------------|
-| `Texture Wrap Mode U` | `Repeat` | Horizontal texture wrapping |
-| `Texture Wrap Mode V` | `Clamp` | Vertical texture wrapping |
-| `Readable Texture` | `true` | Keep texture data accessible in memory |
-
-
-## 🐾 Notes
-
-- Wire/Nodes are only patched for the local user owned ProtoFlux.
-- All settings can be adjusted on the fly through the RML/MonkeyLoader config
----
-
-*Happy wiring! Bark bark!* 🐕
+*Happy wiring!* 🐾

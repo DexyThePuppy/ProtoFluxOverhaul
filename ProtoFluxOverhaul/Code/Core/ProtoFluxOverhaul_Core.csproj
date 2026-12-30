@@ -1,0 +1,9 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <PfoHost>true</PfoHost>
+    <AssemblyName>ProtoFluxOverhaul</AssemblyName>
+  </PropertyGroup>
+  <ItemGroup>
+    <Compile Remove="Packager.cs" />
+  </ItemGroup>
+</Project>

@@ -1,0 +1,88 @@
+<Project>
+  <PropertyGroup>
+    <!-- Isolated projects under artifacts keep their own outputs. -->
+    <ArtifactsPath Condition="'$(ArtifactsPath)' == '' and !$(MSBuildProjectDirectory.StartsWith('$(MSBuildThisFileDirectory)artifacts'))">$(MSBuildThisFileDirectory)artifacts/build</ArtifactsPath>
+    <PfoModuleProject>$(MSBuildProjectName.StartsWith('ProtoFluxOverhaul_'))</PfoModuleProject>
+    <TargetFramework Condition="'$(PfoModuleProject)' == 'true' or '$(MSBuildProjectName)' == 'ProtoFluxOverhaul'">net11.0</TargetFramework>
+    <ResonitePath Condition="'$(ResonitePath)' == ''">$(RESONITE_PATH)</ResonitePath>
+  </PropertyGroup>
+
+  <!-- An explicit path takes precedence over Steam discovery. -->
+  <ItemGroup Condition="'$(ResonitePath)' == '' and '$(OS)' == 'Windows_NT'">
+    <_SteamLibrary Include="$(MSBuildProgramFiles32)/Steam" />
+    <_SteamDrive Include="$([System.Environment]::GetLogicalDrives())" Exclude="C:\" />
+    <_SteamLibrary Include="@(_SteamDrive->'%(Identity)SteamLibrary')" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(ResonitePath)' == '' and '$(OS)' != 'Windows_NT'">
+    <_SteamLibrary Include="$(XDG_DATA_HOME)/Steam" Condition="'$(XDG_DATA_HOME)' != ''" />
+    <_SteamLibrary Include="$(HOME)/.local/share/Steam;$(HOME)/.steam/steam;$(HOME)/.steam/root;$(HOME)/.steam/debian-installation" />
+    <_SteamLibrary Include="$(HOME)/.var/app/com.valvesoftware.Steam/.local/share/Steam;$(HOME)/.var/app/com.valvesoftware.Steam/data/Steam" />
+    <_SteamLibrary Include="$(HOME)/snap/steam/common/.local/share/Steam" />
+  </ItemGroup>
+
+  <ItemGroup>
+    <!-- Several Steam folders can point to the same install. Use the first one with the engine DLL. -->
+    <_Resonite Include="Game">
+      <Matches>@(_SteamLibrary->'%(Identity)/steamapps/common/Resonite/FrooxEngine.dll'->Exists()->DirectoryName())</Matches>
+      <GamePath>$(ResonitePath)</GamePath>
+      <GamePath Condition="'$(ResonitePath)' == ''">$([System.String]::Copy('%(Matches)').Split(';')[0])</GamePath>
+      <Root>$([MSBuild]::EnsureTrailingSlash('%(GamePath)'))</Root>
+      <Harmony>%(Root)rml_libs/0Harmony.dll</Harmony>
+      <Harmony Condition="Exists('%(Root)0Harmony.dll')">%(Root)0Harmony.dll</Harmony>
+      <Harmony Condition="Exists('%(Root)Libraries/0Harmony.dll')">%(Root)Libraries/0Harmony.dll</Harmony>
+    </_Resonite>
+  </ItemGroup>
+
+  <!-- Reference hints are evaluated before build targets run. -->
+  <PropertyGroup>
+    <ResoniteRoot>@(_Resonite->'%(Root)')</ResoniteRoot>
+    <HarmonyPath>@(_Resonite->'%(Harmony)')</HarmonyPath>
+    <ResoniteModLoaderPath Condition="'$(ResoniteModLoaderPath)' == ''">@(_Resonite->'%(Root)Libraries/ResoniteModLoader.dll')</ResoniteModLoaderPath>
+  </PropertyGroup>
+  <Target Name="ResolveResonitePath" BeforeTargets="PrepareForBuild">
+    <PropertyGroup>
+      <ResonitePath>@(_Resonite->'%(GamePath)')</ResonitePath>
+      <ResoniteRoot>@(_Resonite->'%(Root)')</ResoniteRoot>
+    </PropertyGroup>
+  </Target>
+
+  <!-- Core and its payloads share the same assembly settings. The packager is a separate executable. -->
+  <PropertyGroup Condition="'$(PfoModuleProject)' == 'true'">
+    <RootNamespace>ProtoFluxOverhaul</RootNamespace>
+    <Nullable>disable</Nullable>
+    <AssemblyTitle>ProtoFluxOverhaul</AssemblyTitle>
+    <Product>ProtoFluxOverhaul</Product>
+    <Description>Custom ProtoFlux visuals and sounds</Description>
+    <Company>Dexy</Company>
+    <Copyright>Copyright © 2026 Dexy</Copyright>
+    <Version>1.6.0</Version>
+    <DebugType Condition="'$(Configuration)' == 'Release'">none</DebugType>
+    <GenerateAssemblyConfigurationAttribute>false</GenerateAssemblyConfigurationAttribute>
+    <GenerateAssemblyInformationalVersionAttribute>false</GenerateAssemblyInformationalVersionAttribute>
+    <GenerateRepositoryUrlAttribute>false</GenerateRepositoryUrlAttribute>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <PfoModule Include="ImpulseVisualizer;Wires;Nodes;Sounds;Particles" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PfoHost)' == 'true'">
+    <InternalsVisibleTo Include="@(PfoModule->'ProtoFluxOverhaul_%(Identity)')" />
+    <Reference Include="ResoniteModLoader" HintPath="$(ResoniteModLoaderPath)" Private="false" />
+  </ItemGroup>
+  <ItemGroup Condition="'$(PfoModuleProject)' == 'true'">
+    <Using Include="System;System.Collections.Generic;System.Linq;System.Runtime.CompilerServices;System.Threading;System.Threading.Tasks" />
+    <Using Include="ProtoFluxOverhaul.ProtoFluxOverhaul" Static="true" />
+    <Using Include="Elements.Core;FrooxEngine;FrooxEngine.ProtoFlux;HarmonyLib" />
+    <ProjectReference Include="../Core/ProtoFluxOverhaul_Core.csproj" Private="false" Condition="'$(PfoHost)' != 'true'" />
+    <Reference Include="HarmonyLib" HintPath="$(HarmonyPath)" Private="false" />
+    <EngineAssembly Include="FrooxEngine;Elements.Core;Elements.Assets;Awwdio;SkyFrost.Base.Models;SkyFrost.Base;FrooxEngine.Store;ProtoFlux.Core;ProtoFlux.Nodes.FrooxEngine;Renderite.Shared" />
+    <Reference Include="@(EngineAssembly)" HintPath="$(ResoniteRoot)%(Identity).dll" Private="false" />
+  </ItemGroup>
+
+  <Target Name="CheckResonite" BeforeTargets="ResolveAssemblyReferences" DependsOnTargets="ResolveResonitePath" Condition="'$(PfoModuleProject)' == 'true'">
+    <Error Condition="'$(ResonitePath)' == ''" Text="Resonite was not found in the usual Steam libraries. Set RESONITE_PATH or pass -p:ResonitePath=&quot;path to Resonite&quot;." />
+    <Error Condition="!Exists('$(ResoniteRoot)FrooxEngine.dll')" Text="Cannot find FrooxEngine.dll in '$(ResonitePath)'." />
+    <Error Condition="'$(PfoHost)' == 'true' and !Exists('$(ResoniteModLoaderPath)')" Text="Cannot find ResoniteModLoader.dll at '$(ResoniteModLoaderPath)'. Install RML or set ResoniteModLoaderPath." />
+    <Error Condition="!Exists('$(HarmonyPath)')" Text="Cannot find 0Harmony.dll in the Resonite folder, Libraries or rml_libs." />
+  </Target>
+</Project>
