@@ -10,7 +10,7 @@ Customize your ProtoFlux nodes, wires and connectors in [Resonite](https://reson
 |:---:|:---:|
 | [<img src="ProtoFluxOverhaul/Resources/Images/Example_Vanilla.png" alt="Vanilla ProtoFlux timer and addition graphs" width="420"/>](ProtoFluxOverhaul/Resources/Images/Example_Vanilla.png) | [<img src="ProtoFluxOverhaul/Resources/Images/Example_Template.png" alt="The same graphs with the Overhaul Preset and flat wires" width="420"/>](ProtoFluxOverhaul/Resources/Images/Example_Template.png) |
 
-| Overhaul Connector | Flat Wire |
+| Overhaul Connector | Overhaul Wire |
 |:---:|:---:|
 | [<img src="ProtoFluxOverhaul/Resources/Images/Node_Template.png" alt="Write node with the Overhaul Template and flat Overhaul Connector" width="400"/>](ProtoFluxOverhaul/Resources/Images/Node_Template.png) | [<img src="ProtoFluxOverhaul/Resources/Images/SmallPreview.png" alt="Flat Wire template showing scalar, 2D, 3D, 4D and flow wires" width="320"/>](ProtoFluxOverhaul/Resources/Images/SmallPreview.png) |
 
