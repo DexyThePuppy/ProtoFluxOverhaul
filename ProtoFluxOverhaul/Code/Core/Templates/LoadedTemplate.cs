@@ -24,6 +24,7 @@ internal sealed class LoadedTemplate(World world, TemplateKind kind, int generat
 	private readonly Dictionary<string, Slot> effectSlots = kind == TemplateKind.Particles ? new(StringComparer.OrdinalIgnoreCase) : null;
 	private readonly Dictionary<string, LoadedEffect> effects = kind == TemplateKind.Particles ? new(StringComparer.OrdinalIgnoreCase) : null;
 	private Slot shared;
+	private bool checkingWires;
 
 	internal Slot NodeVisual { get; private set; }
 	internal IAssetProvider<Material> InputWire { get; private set; }
@@ -256,6 +257,34 @@ internal sealed class LoadedTemplate(World world, TemplateKind kind, int generat
 		if (shared == null || shared.IsRemoved)
 			shared = SharedAssets.GetUserAssetsSlot(world, "Templates").AddSlot(kind + " " + generation, false);
 		return shared;
+	}
+
+	// A world save collects referenced materials from __TEMP but drops the components driving them.
+	// Keep just the animated directions in use, still shared by every wire using this template.
+	internal void KeepAnimation(IAssetProvider<Material> material) {
+		if (material is not Component { Slot: { PersistentSelf: false } slot } || slot.Parent != shared ||
+			slot.GetComponent<Panner2D>() == null) return;
+		if (shared.Parent != world.AssetsSlot) {
+			shared.SetParent(world.AssetsSlot, false);
+			shared.Name = "ProtoFluxOverhaul Wires";
+		}
+		shared.PersistentSelf = true;
+		slot.PersistentSelf = true;
+	}
+
+	// Wait for the retiring renderer to release its reference. A cut can also reconnect in the same update.
+	internal void CheckAnimations() {
+		if (checkingWires || shared is not { IsRemoved: false, PersistentSelf: true }) return;
+		checkingWires = true;
+		shared.RunInUpdates(2, () => {
+			checkingWires = false;
+			shared.PersistentSelf = Used(InputWire) | Used(OutputWire);
+		});
+
+		bool Used(IAssetProvider<Material> material) {
+			if (material is not Component { IsRemoved: false, Slot: { PersistentSelf: true } slot } || slot.Parent != shared) return false;
+			return slot.PersistentSelf = material.References.Any(static r => !r.IsRemoved && r.IsPersistent);
+		}
 	}
 
 	private void ShareAssetReference(ISyncRef reference) {

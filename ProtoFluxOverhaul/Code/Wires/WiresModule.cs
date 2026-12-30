@@ -11,7 +11,8 @@ public sealed class WiresModule : IPfoModule {
 
 	public void Initialize() {
 		ModulePatches.PatchEach(this);
-		FavoriteTemplates.OnChange(TemplateKind.Wire, WireStyle.Restyle);
+		ToolFeedback.WireConnected = WireStyle.Connected;
+		FavoriteTemplates.OnChange(TemplateKind.Wire, WireStyle.FavoriteChanged);
 		FavoriteTemplates.OnChange(TemplateKind.Connector, static world => ConnectorStyle.Restyle(world));
 		// Nodes applies the new row heights first. Refit their connectors on the following update.
 		FavoriteTemplates.OnChange(TemplateKind.Node, static world => world.RunInUpdates(1, () => ConnectorStyle.Restyle(world, here: true)));
@@ -52,11 +53,13 @@ internal static class WireStyle {
 		internal IAssetProvider<Mesh> OriginalMesh;
 		internal ColorProfile OriginalProfile;
 		internal int OriginalSteps;
-		internal bool Styled;
+		internal LoadedTemplate Template;
+		internal bool Styled => Template != null;
 		internal float Width, FullWidth;
 		internal RectTransform Connector, Far;
 		// A remote owner can be the node builder or the wire point allocator. Recheck when they leave.
 		internal User Owner;
+		internal ISyncRef Edit;
 		internal Slot Drivers;
 		// The components in Drivers that drive this wire. Another wire styled on the same connector can take them.
 		internal Component[] Drives = [];
@@ -67,13 +70,110 @@ internal static class WireStyle {
 
 	private static readonly ConditionalWeakTable<ProtoFluxWireManager, WireState> States = new();
 
+	// Any peer can allocate the wire manager. Only the tool that connected this port gets to
+	// style a new wire on a saved or vanilla node. The next edit cancels that permission.
+	private sealed record WireEdit(RefID Visual, IWorldElement Target);
+	private static readonly ConditionalWeakTable<ISyncRef, WireEdit> Edits = new();
+
+	internal static void Connected(ProtoFluxNode node, ISyncRef field) {
+		if (field.IsDriven || field.Target is not (INodeOutput or INodeOperation) || node.GetVisual() is not { } visual ||
+			Permissions.HasPermission(visual) || !Available(visual)) return;
+		var edit = new WireEdit(visual.ReferenceID, field.Target);
+		if (Edits.TryAdd(field, edit)) field.Changed += Revoke;
+		else Edits.AddOrUpdate(field, edit);
+	}
+
+	private static bool Available(ProtoFluxNodeVisual visual) =>
+		visual.Slot.GetAllocatingUser() is { IsLocalUser: false } owner &&
+		(owner.HeadDevice == HeadOutputDevice.Headless || (!StyleTag.Has(visual.Slot) && !SharedAssets.HasUserSlot(owner))) &&
+		visual.LocalUser?.CanEnableEditMode() == true && visual.World.CanSpawnObjects() &&
+		!Busy(visual) && !FavoriteTemplates.InTemplate(visual.Slot);
+
+	private static bool Busy(ProtoFluxNodeVisual visual) =>
+		visual.IsSelected.Value || visual.Slot.Parent?.GetComponent<Grabbable>() is { IsGrabbed: true } ||
+		visual.Slot.FindChild(static s => s.Name == "TempWire" && s.GetAllocatingUser() is not { IsLocalUser: true }) != null;
+
+	private static void Revoke(IChangeable member) {
+		var field = (ISyncRef)member;
+		if (Current(field)) return;
+		Forget(field);
+	}
+
+	private static void Forget(ISyncRef field) {
+		if (Edits.Remove(field)) field.Changed -= Revoke;
+	}
+
+	private static bool Current(ISyncRef field, Component owner = null) =>
+		field is { IsDriven: false, IsRemoved: false } && Edits.TryGetValue(field, out var edit) &&
+		edit.Target == field.Target && (owner == null || edit.Visual == owner.ReferenceID);
+
+	private static ISyncRef Connection(ProtoFluxWireManager wire) => wire.Slot.Parent?.GetComponent<ProtoFluxElementProxy>() switch {
+		ProtoFluxInputProxy input => input.NodeInput.Target,
+		ProtoFluxImpulseProxy impulse => impulse.NodeImpulse.Target,
+		_ => null
+	};
+
 	// Wires created while the mod was off were never tracked. Marking them changed makes ChangesPatch pick them up.
 	internal static void Track(World world) => world.RootSlot.ForeachComponentInChildren<ProtoFluxWireManager>(static wire => wire.MarkChangeDirty());
+
+	internal static void FavoriteChanged(World world) {
+		Restyle(world);
+		if (world.HostUser?.HeadDevice != HeadOutputDevice.Headless || world.LocalUser == null ||
+			FavoriteTemplates.Get(world, TemplateKind.Wire) is not { } template) return;
+		// Let an earlier builder's repair arrive before looking for missing drivers.
+		world.RunInSeconds(.25f * world.LocalUser.AllocationID, () => {
+			try {
+				if (Config.GetValue(ENABLED) && world.LocalUser?.CanEnableEditMode() == true && world.CanSpawnObjects() &&
+					FavoriteTemplates.Get(world, TemplateKind.Wire) == template && SharedAssets.InOwnBlock(world, "wire animation"))
+					RestoreScrolling(world, template);
+			} catch (Exception e) { Logger.Error("Failed to restore saved wire animation", e); }
+		});
+	}
+
+	// Older saves kept only the material. Repair it once, without replacing the texture, mesh or node.
+	private static void RestoreScrolling(World world, LoadedTemplate template) {
+		var host = world.HostUser;
+		if (host?.HeadDevice != HeadOutputDevice.Headless || world.RootSlot.FindChild("Assets") is not { } assets) return;
+		foreach (var slot in assets.Children) {
+			if (slot.Name != "From Nonpersistent" && !slot.Name.EndsWith(" - Assets", StringComparison.Ordinal)) continue;
+			foreach (var material in slot.GetComponents<FresnelMaterial>()) {
+				if (material.GetAllocatingUser() != host || material.FarTextureOffset.IsDriven || material.NearTextureOffset.IsDriven ||
+					material.HasKey("ProtoFlux_WireMaterial") || material.FarTexture.Target is not StaticTexture2D texture ||
+					texture.URL.Value == null || material.NearTexture.Target != texture || !SavedWiresOnly(material, out bool output)) continue;
+				string prefix = output ? "PFO_WireMaterial_Output_" : "PFO_WireMaterial_Input_";
+				if (texture.URL.Value != template.WireStrip?.URL.Value &&
+					!world.Keys.Any(k => k.Value.Target == material && k.Key.StartsWith(prefix, StringComparison.Ordinal))) continue;
+				ScrollingMaterials.Restore(material, template, output);
+			}
+		}
+
+		// A material can serve many wires. A single live edit rules out changing it for all of them.
+		bool SavedWiresOnly(FresnelMaterial material, out bool output) {
+			output = false;
+			bool used = false;
+			foreach (var reference in material.References) {
+				if (reference.FindNearestParent<MeshRenderer>() is not { } renderer || renderer.Material != reference ||
+					renderer.Material.IsDriven || renderer.Mesh.IsDriven || renderer.Slot.GetComponent<ProtoFluxWireManager>() is not { } wire ||
+					wire.GetAllocatingUser() != host || !wire.IsPersistent || WireAtlas.Renderer(wire) != renderer ||
+					Permissions.WireOwner(wire) is not ProtoFluxNodeVisual visual || visual.Slot.GetAllocatingUser() != host ||
+					!StyleTag.Has(visual.Slot) || Busy(visual) || FavoriteTemplates.InTemplate(visual.Slot) ||
+					wire.ConnectPoint.Target?.GetComponentInParents<ProtoFluxNodeVisual>() is not { } far || Busy(far) ||
+					renderer.Mesh.Target is not (StripeWireMesh or TubeWireMesh) ||
+					(renderer.Mesh.Target is TubeWireMesh) != (template.WireMesh is TubeWireMesh)) return false;
+				bool direction = wire.Type.Value == WireType.Output;
+				if (used && direction != output) return false;
+				output = direction;
+				used = true;
+			}
+			return used;
+		}
+	}
 
 	internal static void Restyle(World world) {
 		if (!Config.GetValue(ENABLED)) return;
 		foreach (var (wire, state) in States)
-			if (state.Renderer is { IsRemoved: false } && !wire.IsRemoved && wire.World == world && IsRetainedWire(wire)) Style(wire, state);
+			if (state.Renderer is { IsRemoved: false } && !wire.IsRemoved && wire.World == world &&
+				(state.Edit == null || Current(state.Edit)) && IsRetainedWire(wire)) Style(wire, state);
 	}
 
 	private static bool IsCurrent(ProtoFluxWireManager wire, WireState state) {
@@ -103,6 +203,13 @@ internal static class WireStyle {
 		var world = wire.World;
 		bool output = wire.Type.Value == WireType.Output;
 		var field = state.Renderer.Material;
+		// Recheck only when writing. A different editor may have claimed this node or changed the renderer.
+		if (state.Edit != null && (Permissions.WireOwner(wire) is not ProtoFluxNodeVisual visual ||
+			!Current(state.Edit, visual) || !Available(visual) || field.IsDriven || state.Renderer.Mesh.IsDriven ||
+			field.Target != state.Material || state.Renderer.Mesh.Target != state.Mesh)) {
+			Forget(state.Edit);
+			return;
+		}
 		var drivers = wire.Slot.FindChild(IsDrivers, 0);
 		var template = FavoriteTemplates.Get(world, TemplateKind.Wire);
 		var favorite = output ? template?.OutputWire : template?.InputWire;
@@ -118,6 +225,8 @@ internal static class WireStyle {
 			if (!template.Animated && favorite is FresnelMaterial fresnel)
 				ScrollingMaterials.Configure(fresnel, output != (template.WireMesh is TubeWireMesh));
 			field.Assign(favorite);
+			if (field.Target == favorite && wire.IsPersistent && wire.Slot.Parent?.GetComponent<ProtoFluxElementProxy>() != null)
+				template.KeepAnimation(favorite);
 			strip.Profile.Assign(ColorProfile.sRGB);
 			strip.Steps.Assign(template.WireMesh is StripeWireMesh stripe ? stripe.Steps.Value : state.OriginalSteps);
 		} else if (state.Styled) {
@@ -143,7 +252,7 @@ internal static class WireStyle {
 			state.OriginalMaterial = null;
 		}
 		state.Mesh = state.Renderer.Mesh.Target;
-		state.Styled = styled;
+		state.Template = styled ? template : null;
 
 		// Setup writes the engine's width back on every client. A narrower width is driven on both fields.
 		var width = state.Width != state.FullWidth ? AddDrivers().GetComponentOrAttach<ValueField<float>>() : null;
@@ -239,26 +348,38 @@ internal static class WireStyle {
 			if (__instance.IsRemoved || !Config.GetValue(ENABLED)) return;
 			try {
 				if (States.TryGetValue(__instance, out var state)) {
-					if (state.Renderer is { IsRemoved: false }) {
+					if (state.Renderer is { IsRemoved: false } && (state.Edit == null || Current(state.Edit))) {
 						if (!IsCurrent(__instance, state) && IsRetainedWire(__instance)) Style(__instance, state);
 						return;
 					}
 					// Reacquire a wire when its remote owner leaves or its renderer is removed.
-					if (state.Renderer == null && state.Owner?.IsRemoved != true) return;
+					if (state.Renderer == null && state.Owner?.IsRemoved != true && state.ConnectPoint == __instance.ConnectPoint.Target) return;
+					state.Template?.CheckAnimations();
 					States.Remove(__instance);
 				}
 				var owner = Permissions.WireOwner(__instance);
+				ISyncRef edit = null;
 				if (!Permissions.HasPermission(owner)) {
-					// LocalUser can still be null while a world loads.
-					if (__instance.LocalUser != null) States.Add(__instance, new WireState { Owner = owner.Slot.GetAllocatingUser() });
-					return;
+					edit = Connection(__instance);
+					if (!Current(edit, owner)) {
+						// LocalUser can still be null while a world loads.
+						if (__instance.LocalUser != null) States.Add(__instance, new WireState {
+							Owner = owner.Slot.GetAllocatingUser(), ConnectPoint = __instance.ConnectPoint.Target
+						});
+						return;
+					}
 				}
 				// Left for now. OnChanges runs again once the connector keeps this wire or the kept one is destroyed.
 				if (!IsRetainedWire(__instance)) return;
 				// These are the wire's own renderer and strip. A template's mesh sits on a child of the wire point.
 				var (renderer, strip) = WireAtlas.Parts(__instance);
 				if (renderer == null || strip == null) return;
-				state = new WireState { Renderer = renderer, Strip = strip };
+				state = new WireState { Renderer = renderer, Strip = strip, Edit = edit };
+				// Reconnecting can reuse the previous renderer. Only take over the stock pair.
+				if (edit != null) {
+					state.Material = __instance.World.KeyOwner("ProtoFlux_WireMaterial") as IAssetProvider<Material>;
+					state.Mesh = strip;
+				}
 				States.Add(__instance, state);
 				Style(__instance, state);
 			} catch (Exception e) {
@@ -279,6 +400,8 @@ internal static class WireStyle {
 		private static void Postfix(ProtoFluxWireManager __instance) {
 			try {
 				var wirePoint = __instance.Slot;
+				States.TryGetValue(__instance, out var state);
+				state?.Template?.CheckAnimations();
 				if (wirePoint.IsRemoved) return;
 				if (HasWire(wirePoint)) {
 					// A transient wire may have taken the surviving wire's drivers or tube.
@@ -287,7 +410,7 @@ internal static class WireStyle {
 					}
 					return;
 				}
-				if (States.TryGetValue(__instance, out var state) && state.Renderer != null) {
+				if (state?.Renderer != null) {
 					if (state.Drivers is { IsRemoved: false } drivers) drivers.Destroy();
 					// A wire point keeps its child when the wire is cut.
 					WireShape.Find(wirePoint)?.Destroy();
@@ -330,6 +453,20 @@ internal static class ScrollingMaterials {
 	}
 
 	private static readonly ConditionalWeakTable<FresnelMaterial, Animation> Animations = new();
+
+	internal static void Restore(FresnelMaterial material, LoadedTemplate template, bool output) {
+		if (material.Slot.GetComponent<Panner2D>(p => p.Target == material.FarTextureOffset || p.Target == material.NearTextureOffset) != null) return;
+		if (!template.Animated) {
+			Configure(material, output != (template.WireMesh is TubeWireMesh));
+			Animations.Remove(material);
+			return;
+		}
+		if ((output ? template.OutputWire : template.InputWire) is not FresnelMaterial source ||
+			source.Slot.GetComponent<Panner2D>(p => p.Target == source.FarTextureOffset) is not { } original) return;
+		var panner = material.Slot.CopyComponent(original);
+		panner.Target = material.FarTextureOffset;
+		material.NearTextureOffset.DriveFrom(material.FarTextureOffset);
+	}
 
 	// Panner2D retains its offset at zero speed. Reset the stopped vertical axis to its atlas row.
 	private static void RestRow(Panner2D panner, float y) {

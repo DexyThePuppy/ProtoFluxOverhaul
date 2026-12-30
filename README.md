@@ -68,7 +68,7 @@ Open **ProtoFluxOverhaul** in your mod settings. You can change these options wh
 | Setting | Default | What it does |
 |---|---|---|
 | `Wire Pulse Visuals` | `true` | Flashes connectors and shows traveling indicators when an image is available. |
-| `Show Vanilla-Triggered Pulses on New PFO Wires` | `false` | Shows when an unmodded client or host runs the logic. Adds three saved nodes per supported new connection. |
+| `Show Vanilla-Triggered Pulses on New PFO Wires` | `false` | Shows pulses when a host or player without the mod runs the logic. Leave room for three extra saved nodes per supported new connection. |
 | `Sequential Wire Pulses` | `true` | Plays connected pulses in order without delaying execution. |
 | `Wire Pulse Duration` | `2` | Sets the time to cross a wire, from 0.1 to 5 seconds. |
 | `Wire Pulses Per Wire` | `8` | Limits simultaneous indicators on each wire, from 1 to 32. |
@@ -82,11 +82,13 @@ Open **ProtoFluxOverhaul** in your mod settings. You can change these options wh
 | `Scroll Speed` | `[-0.5; 0]` | Sets texture speed along the X and Y axes. |
 | `Scroll Repeat Interval` | `[1; 1]` | Sets how far the texture moves before it repeats. |
 
+If wires stopped scrolling in an older headless world, equip the ProtoFlux Tool with the matching preset or wire template. Builders can restore scrolling on recognized wires this way. The mod skips wires in active use and leaves custom drivers alone.
+
 ### Nodes
 
 | Setting | Default | What it does |
 |---|---|---|
-| `Node Type Colors` | `true` | Applies the node’s type color to the template’s color slots. |
+| `Node Type Colors` | `true` | Colors the category text and marked template elements by node type. The template controls the background. |
 | `Type Name On Title Hover` | `true` | Shows the node’s type when you point at its title. Everyone in the session sees the change. |
 | `Selection Outline` | `true` | Shows the Dev Tool’s animated 3D outline around the nodes you select, whoever owns them. Only you see the outline. |
 

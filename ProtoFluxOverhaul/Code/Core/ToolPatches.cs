@@ -286,6 +286,7 @@ internal static class ToolFeedback {
 	internal static Action<ProtoFluxElementProxy> Grab;
 	internal static Action<ProtoFluxWireManager> Cut;
 	internal static Action<ProtoFluxNode, ISyncRef> Connect;
+	internal static Action<ProtoFluxNode, ISyncRef> WireConnected;
 	internal static Action<Slot> Create;
 	internal static Func<Slot, NodeArea> Measure;
 	internal static Action<World, string, NodeArea> PlayParticles;
@@ -330,16 +331,19 @@ internal static class ToolFeedback {
 	// Only the local tool or cast menu creates undoable connections.
 	[HarmonyPatch]
 	private static class Connected {
-		private static bool Prepare() => ToolFeedback.Prepare();
-		private static System.Reflection.MethodBase[] TargetMethods() => [
-			AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectInput)),
-			AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectImpulse)),
-			AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectReference))
-		];
+		private static bool Prepare() => ToolFeedback.Prepare() || ModuleHost.Has(PfoFeatures.Wires);
+		private static IEnumerable<System.Reflection.MethodBase> TargetMethods() {
+			yield return AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectInput));
+			yield return AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectImpulse));
+			if (ToolFeedback.Prepare()) yield return AccessTools.Method(typeof(ProtoFluxNode), nameof(ProtoFluxNode.TryConnectReference));
+		}
 
-		private static void Postfix(ProtoFluxNode __instance, ISyncRef __0, bool __result, bool undoable) {
+		private static void Prefix(ISyncRef __0, out IWorldElement __state) => __state = __0?.Target;
+
+		private static void Postfix(ProtoFluxNode __instance, ISyncRef __0, bool __result, bool undoable, IWorldElement __state) {
 			try {
 				if (!__result || !undoable || __instance.IsRemoved || !Config.GetValue(ENABLED)) return;
+				if (__0?.Target != __state) WireConnected?.Invoke(__instance, __0);
 				Sound(__instance.Slot, "Connect");
 				if (Particles) Connect(__instance, __0);
 			} catch (Exception e) { Logger.Error("Connection feedback failed", e); }

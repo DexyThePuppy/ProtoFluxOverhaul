@@ -132,21 +132,22 @@ internal static class TypeColor {
 
 	internal static bool LeftOut(Slot slot) => Named(slot) && !Config.GetValue(NODE_TYPE_COLORS);
 
-	internal static void Apply(ProtoFluxNodeVisual visual) {
+	internal static void Apply(ProtoFluxNodeVisual visual, Text category) {
 		// Finish the walk before changing or destroying any of the matching slots.
 		List<Slot> slots = null;
 		visual.Slot.ForeachChild(slot => {
 			if (Named(slot)) (slots ??= new()).Add(slot);
 		});
-		if (slots == null) return;
 		var type = visual.Node.Target?.GetType();
 		if (type == null || !Config.GetValue(NODE_TYPE_COLORS)) {
-			foreach (var slot in slots)
-				slot.Destroy();
+			if (slots != null)
+				foreach (var slot in slots) slot.Destroy();
 			return;
 		}
 
 		colorX color = type.GetTypeColor();
+		category?.Color.AssignStyled(color);
+		if (slots == null) return;
 		foreach (var slot in slots) {
 			colorX value = slot.Name switch { Hue => Strong(color), Contrast => Ink(color), _ => color };
 			if (slot.GetComponent<ValueField<colorX>>() is { } field) field.Value.Assign(value);

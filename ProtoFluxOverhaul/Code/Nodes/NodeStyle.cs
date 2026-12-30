@@ -197,7 +197,7 @@ internal static class NodeStyle {
 		SlotCopy.Extras(source, root, template, child => child == background || child == footer ||
 			(child == header && header.FindChild("Text") != null) || child.Name is Layout or ReferencesName ||
 			(child.Name == "Slot" && child.ChildrenCount == 0));
-		TypeColor.Apply(visual);
+		TypeColor.Apply(visual, targetFooter?.GetComponent<Text>());
 		SelectionTint.Apply(visual);
 	}
 

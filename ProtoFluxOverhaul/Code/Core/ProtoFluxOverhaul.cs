@@ -104,7 +104,7 @@ public class ProtoFluxOverhaul : ResoniteMod {
 	public static readonly Setting<float2> SCROLL_REPEAT = new("Scroll Repeat Interval", "How far the wire texture scrolls before it repeats (X,Y).", new float2(1f, 1f), PfoFeatures.Wires);
 
 	public static readonly Setting<dummy> SPACER_NODES = new("spacerNodes", "--- Nodes ---", new dummy(), PfoFeatures.Nodes);
-	public static readonly Setting<bool> NODE_TYPE_COLORS = new("Node Type Colors", "Color the nodes you build after their type, wherever the node template has a slot named Type Color, Type Hue or Type Contrast. Off leaves those slots out of the node.", true, PfoFeatures.Nodes);
+	public static readonly Setting<bool> NODE_TYPE_COLORS = new("Node Type Colors", "Color the category text and the template's Type Color, Type Hue and Type Contrast slots by node type. Turn off to keep the template's category color and omit those slots.", true, PfoFeatures.Nodes);
 	public static readonly Setting<bool> TYPE_NAME_ON_TITLE_HOVER = new("Type Name On Title Hover", "Pointing at the title bar of a node you built shows its type name instead of its title, e.g. ValueMultiplex<float> for Multiplex. Everyone in the session sees it.", true, PfoFeatures.Nodes);
 	public static readonly Setting<bool> SELECTION_OUTLINE = new("Selection Outline", "Show a private animated 3D outline around the nodes you select, whoever owns them.", true, PfoFeatures.Nodes);
 
